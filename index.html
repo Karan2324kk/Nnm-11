@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brothers vs Sisters Scoreboard</title>
+<meta name="claude:search" content="A live two-team scoreboard for Brothers and Sisters. A master screen shows both scores large, while phones add or remove points. Two solid colour halves, blue and magenta.">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Manrope:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#0d1230;--card:#171e47;--ink:#f4f6ff;--mute:#9aa4d4;--gold:#ffc83d;color-scheme:dark}
+html,body{min-height:100%}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:16px;font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 0 0,#1d3a8f66,transparent),radial-gradient(900px 500px at 100% 100%,#8f1d6a66,transparent),var(--bg)}
+header{text-align:center;font:700 clamp(1.3rem,4vw,2.4rem) Oswald,sans-serif;letter-spacing:.03em}
+nav{display:flex;gap:4px;padding:4px;background:var(--card);border-radius:40px;width:100%;max-width:440px;margin:auto;margin-block:0}
+button{font:800 1rem Manrope,system-ui,sans-serif;color:inherit;border:0;cursor:pointer;touch-action:manipulation;transition:transform .1s,filter .2s,background .25s}
+button:active{transform:scale(.93)}button:hover{filter:brightness(1.15)}button:disabled{opacity:.4}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+nav button{flex:1;background:none;padding:10px;border-radius:30px;color:var(--mute)}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#status{text-align:center;color:var(--mute);font-size:.85rem}
+main{flex:1;display:flex;flex-wrap:wrap;gap:16px}
+section{--c:#3d7bff;position:relative;overflow:hidden;flex:1 1 300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px;border-radius:24px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 45%,var(--card)),var(--card) 75%);animation:in .6s ease both;transition:box-shadow .4s}
+#sisters{--c:#ff4f9a;animation-delay:.12s}
+section.lead{box-shadow:0 0 50px color-mix(in srgb,var(--c) 70%,transparent)}
+section.lead::before{content:"★ Leading";position:absolute;top:12px;right:14px;color:var(--gold);font-weight:800}
+h2{font:700 clamp(1.8rem,5vw,3.6rem) Oswald,sans-serif}
+output{font:700 clamp(6rem,22vw,17rem)/1.1 Oswald,sans-serif;font-variant-numeric:tabular-nums}
+output.pop{animation:pop .45s ease}
+.float{position:absolute;top:45%;right:12%;font:700 2.5rem Oswald,sans-serif;color:var(--gold);pointer-events:none;animation:up .9s ease forwards}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:340px}
+.ctl button{font-size:1.6rem;padding:20px;border-radius:16px;background:var(--c);color:#0d1230}
+.ctl button[data-d="-1"]{background:none;border:2px solid var(--c);color:var(--ink)}
+#bar{height:10px;border-radius:9px;background:#ff4f9a;overflow:hidden}
+#bar i{display:block;height:100%;width:50%;background:#3d7bff;transition:width .6s ease}
+#reset{align-self:center;background:var(--card);padding:12px 22px;border-radius:30px}
+body[data-v=master] .ctl,body[data-v=brothers] #sisters,body[data-v=sisters] #brothers{display:none}
+@keyframes in{from{opacity:0;transform:translateY(30px)}}
+@keyframes pop{40%{transform:scale(1.18);color:var(--gold)}}
+@keyframes up{to{opacity:0;transform:translateY(-110px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.float{display:none}}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.row button,#rounds button{background:var(--card);padding:12px 18px;border-radius:30px}
+table{width:100%;max-width:520px;margin:auto;border-collapse:collapse;text-align:center}
+td,th{padding:8px;border-bottom:1px solid #ffffff22}
+body:not([data-v=master]) :is(#reset,#rounds,#full){display:none}
+.who{width:240px;height:280px;max-width:100%;object-fit:contain;object-position:bottom;transform-origin:50% 100%}
+#win{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--bg);text-align:center}
+#win[hidden]{display:none}
+#win h1{font:700 clamp(2.2rem,9vw,6rem) Oswald,sans-serif;color:var(--gold)}
+#win .who{width:min(44vw,360px);height:min(55vh,480px)}
+#win button,#finish{background:var(--gold);color:#0d1230;padding:14px 28px;border-radius:30px}
+body.ro :is(nav,.ctl,#undo,#save,#reset,#finish,#close){display:none}
+.clip{height:270px;max-width:100%;border-radius:16px}
+#win .clip{height:55vh}
+.hasclip .who{display:none}
+body.done .ctl{display:none}
+#finish{align-self:center;border:0;font-size:1.4rem;padding:16px 48px}
+.who g{transform-box:view-box}
+.al{transform-origin:45px 64px}.ar{transform-origin:75px 64px}.ll{transform-origin:52px 108px}.lr{transform-origin:68px 108px}
+.dance .all{animation:hop .4s ease-in-out infinite alternate}
+.dance .al{animation:up .4s ease-in-out infinite alternate}.dance .ar{animation:up2 .4s ease-in-out infinite alternate}
+.dance .ll{animation:kick .4s ease-in-out infinite alternate}.dance .lr{animation:kick2 .4s ease-in-out infinite alternate-reverse}
+.dance [data-step="1"] .al{animation-name:wave}.dance [data-step="1"] .ar{animation-name:wave2}
+.dance [data-step="2"] .ar{animation-direction:alternate-reverse}.dance [data-step="2"] .al{animation-name:wave}
+@keyframes hop{from{transform:translate(-5px,0)}to{transform:translate(5px,-7px)}}
+@keyframes up{from{transform:rotate(20deg)}to{transform:rotate(130deg)}}
+@keyframes up2{from{transform:rotate(-130deg)}to{transform:rotate(-20deg)}}
+@keyframes wave{from{transform:rotate(60deg)}to{transform:rotate(110deg)}}
+@keyframes wave2{from{transform:rotate(-110deg)}to{transform:rotate(-60deg)}}
+@keyframes kick{from{transform:rotate(0)}to{transform:rotate(25deg)}}
+@keyframes kick2{from{transform:rotate(-25deg)}to{transform:rotate(0)}}
+</style>
+</head>
+<body data-v="master">
+<header>Brothers vs Sisters</header>
+<nav><button data-go="master">Master</button><button data-go="brothers">Brothers</button><button data-go="sisters">Sisters</button></nav>
+<p id="status" role="status">Connecting…</p>
+<div class="row"><button id="undo" disabled>Undo</button><button id="full">Full screen</button></div>
+<div id="bar" aria-hidden="true"><i></i></div>
+<main></main>
+<button id="finish" hidden>Finish</button>
+<div id="rounds"><div class="row"><button id="save">Save round</button></div><table><thead><tr><th>Round</th><th>Brothers</th><th>Sisters</th></tr></thead><tbody></tbody></table></div>
+<button id="reset">Reset scores</button>
+<div id="win" hidden><h1></h1><div class="row"></div><button id="close">Close</button></div>
+<script>
+// Unga Firebase database URL
+const DB_URL="PASTE_YOUR_DATABASE_URL_HERE";
+const teams={brothers:"Brothers",sisters:"Sisters"},online=DB_URL.startsWith("https://");
+const $=s=>document.querySelector(s),say=t=>$("#status").textContent=t;
+const url=()=>DB_URL.replace(/\/+$/,"")+"/game.json";
+let game={},armed,history=[];
+const MAX=15,ro=new URLSearchParams(location.search).has("view");
+document.body.classList.toggle("ro",ro);
+const person=k=>{const boy=k==="brothers",top=boy?"#f4f4f4":"#93a672",pant=boy?"#1c1c22":"#c9a27e",hair=boy?"#4a2a18":"#d2b07c";
+ const limb=(c,x,y,x2,y2,col,w)=>`<g class="${c}"><path d="M${x} ${y}L${x2} ${y2}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="${w/2}" fill="${c[0]==="a"?"#f2b98f":boy?"#111":"#dbe8b8"}"/></g>`;
+ return`<svg class="who" data-who="${k}" viewBox="0 0 120 180" role="img" aria-label="${boy?"Boy":"Girl"} character"><g class="all">
+ ${limb("ll",52,108,48,166,pant,13)}${limb("lr",68,108,72,166,pant,13)}
+ <rect x="42" y="54" width="36" height="58" rx="12" fill="${top}"/>${boy?"":'<path d="M54 56h12v54H54z" fill="#fff"/>'}
+ ${limb("al",45,64,28,100,top,11)}${limb("ar",75,64,92,100,top,11)}
+ ${boy?"":`<circle cx="60" cy="11" r="11" fill="${hair}"/>`}<circle cx="60" cy="34" r="20" fill="#f2b98f"/>
+ <path d="M39 33Q40 11 60 12Q81 12 81 33Q69 19 39 33Z" fill="${hair}"/>${boy?`<path d="M43 39Q45 57 60 56Q75 57 77 39Q70 50 60 46Q50 50 43 39Z" fill="${hair}"/>`:'<path d="M40 40a4 6 0 1 0 1 0M80 40a4 6 0 1 0 1 0" fill="none" stroke="#d4af37" stroke-width="1.5"/>'}
+ <circle cx="53" cy="33" r="2.5" fill="#222"/><circle cx="67" cy="33" r="2.5" fill="#222"/><path d="M54 43Q60 48 66 43" fill="none" stroke="#8a2b3b" stroke-width="2"/></g></svg>`};
+function winner(){
+ const box=$("#win");
+ if(!game.finish){box.hidden=true;box.dataset.r="";return}
+ const b=total("brothers"),g=total("sisters"),r=b+"-"+g;
+ box.hidden=false;if(box.dataset.r===r)return;box.dataset.r=r;
+ const w=b>g?["brothers"]:g>b?["sisters"]:["brothers","sisters"];
+ $("#win h1").textContent=(w.length>1?"It's a tie! ":teams[w[0]]+" win! ")+r;
+ $("#win .row").innerHTML=w.map(k=>`<div class="dance">${person(k)}</div>`).join("");
+}
+for(const [k,n] of Object.entries(teams))
+ $("main").insertAdjacentHTML("beforeend",`<section id="${k}"><h2>${n}</h2><output>0</output><div class="dancer">${person(k)}</div><div class="ctl">${[-1,1,5,10].map(d=>`<button data-k="${k}" data-d="${d}">${d>0?"+":"−"}${Math.abs(d)}</button>`).join("")}</div></section>`);
+const total=k=>(game.scores||{})[k]||0;
+function render(){
+ for(const k in teams)$(`#${k} output`).textContent=total(k);
+ $("tbody").innerHTML=Object.values(game.rounds||{}).map((r,i)=>`<tr><td>${i+1}</td><td>${Number(r.brothers)||0}</td><td>${Number(r.sisters)||0}</td></tr>`).join("");
+ $("#undo").disabled=!history.length;winner();
+ const done=total("brothers")+total("sisters")>=MAX;
+ document.body.classList.toggle("done",done);$("#finish").hidden=!done;
+}
+async function load(){
+ try{const r=await fetch(url(),{cache:"no-store"});if(!r.ok)throw 0;game=await r.json()||{};render();say("Live")}
+ catch(e){say("Database connect aagala. URL, rules, internet check pannunga.")}
+}
+async function send(patch){
+ if(!online){
+  for(const [path,v] of Object.entries(patch)){
+   const p=path.split("/"),key=p.pop(),o=p.reduce((a,x)=>a[x]=a[x]||{},game);
+   if(v===null)delete o[key];
+   else o[key]=v[".sv"]?(o[key]||0)+v[".sv"].increment:v;
+  }
+  render();return true;
+ }
+ try{const r=await fetch(url(),{method:"PATCH",body:JSON.stringify(patch)});if(!r.ok)throw 0;say("Saved");await load();return true}
+ catch(e){say("Save aagala. Internet, rules check pannunga.");return false}
+}
+const add=(k,d)=>send({["scores/"+k]:{".sv":{increment:d}}});
+function view(){
+ const h=location.hash.slice(1),v=teams[h]&&!ro?h:"master";
+ document.body.dataset.v=v;
+ document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.go===v));
+}
+addEventListener("hashchange",view);view();
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.go){location.hash=b.dataset.go;view();return}
+ if(b.id==="full"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();return}
+ if(ro)return;
+ if(b.id==="finish")send({finish:true});
+ else if(b.id==="close")send({finish:null});
+ else if(b.dataset.k){
+  const k=b.dataset.k,d=Math.min(Number(b.dataset.d),MAX-total("brothers")-total("sisters"));
+  if(!d)return;
+  if(total(k)+d<0)return;
+  if(await add(k,d)){history.push([k,d]);render()}
+ }else if(b.id==="undo"){
+  const last=history.pop();
+  if(last&&!await add(last[0],-last[1]))history.push(last);
+  render();
+ }else if(b.id==="save"){
+  const r={};
+  for(const k in teams)r[k]=total(k)-Object.values(game.rounds||{}).reduce((a,x)=>a+(x[k]||0),0);
+  if(r.brothers||r.sisters)send({["rounds/"+Date.now()]:r});
+ }else if(b.id==="reset"){
+  if(armed){clearTimeout(armed);armed=0;b.textContent="Reset scores";history=[];send({scores:null,rounds:null,finish:null})}
+  else{b.textContent="Ellaam azhikka marubadiyum thattunga";armed=setTimeout(()=>{armed=0;b.textContent="Reset scores"},4000)}
+ }
+});
+render();
+if(online){
+ const es=new EventSource(url());
+ es.addEventListener("put",load);es.addEventListener("patch",load);
+ es.onerror=()=>say("Reconnecting…");
+}else say("Test mode: indha device-la mattum maarum. Database URL paste pannunga.");
+</script>
+<script>
+const outs=[...document.querySelectorAll("output")],last=outs.map(o=>+o.textContent);
+new MutationObserver(()=>{
+ outs.forEach((o,i)=>{
+  const d=o.textContent-last[i];if(!d)return;last[i]+=d;
+  o.classList.remove("pop");void o.offsetWidth;o.classList.add("pop");
+  const f=document.createElement("span");f.className="float";f.textContent=(d>0?"+":"")+d;
+  o.parentNode.append(f);setTimeout(()=>f.remove(),900);
+  if(d>0){const c=o.parentNode.querySelector(".dancer");c.classList.add("dance");clearTimeout(c.t);c.t=setTimeout(()=>c.classList.remove("dance"),4000)}
+ });
+ const [b,g]=last,t=b+g;
+ document.querySelector("#bar i").style.width=(t>0?b/t*100:50)+"%";
+ document.querySelector("#brothers").classList.toggle("lead",b>g);
+ document.querySelector("#sisters").classList.toggle("lead",g>b);
+}).observe(document.querySelector("main"),{subtree:true,childList:true,characterData:true});
+</script>
+<script>
+// Unga dance videos: boy1.mp4 ... boy5.mp4, girl1.mp4 ... girl5.mp4 (index.html irukka same edathula)
+(()=>{
+const clips={brothers:[],sisters:[]},last={};
+for(const [k,p] of [["brothers","boy"],["sisters","girl"]])for(let i=1;i<=5;i++){
+ const v=document.createElement("video");v.preload="metadata";
+ v.onloadedmetadata=()=>clips[k].push(p+i+".mp4");v.src=p+i+".mp4";
+}
+function play(box){
+ const who=box.querySelector(".who");if(!who)return;
+ const k=who.dataset.who,list=clips[k];if(!list.length||box.querySelector(".clip"))return;
+ const pool=list.length>1?list.filter(f=>f!==last[k]):list,f=pool[Math.floor(Math.random()*pool.length)];last[k]=f;
+ const v=document.createElement("video");v.className="clip";v.muted=v.loop=v.autoplay=v.playsInline=true;v.src=f;
+ box.classList.add("hasclip");box.append(v);
+}
+const stop=box=>{box.querySelector(".clip")?.remove();box.classList.remove("hasclip")};
+new MutationObserver(ms=>ms.forEach(m=>{
+ if(m.type==="attributes"&&m.target.classList.contains("dancer"))m.target.classList.contains("dance")?play(m.target):stop(m.target);
+ else if(m.target.matches?.("#win .row"))m.target.querySelectorAll(":scope>.dance").forEach(play);
+})).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
+})();
+</script>
+<script>
+setInterval(()=>document.querySelectorAll(".dance svg.who").forEach(e=>e.dataset.step=Math.floor(Math.random()*3)),1200);
+</script>
+</body>
+</html>
